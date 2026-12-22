@@ -22,4 +22,8 @@ describe("calcularEstado", () => {
   it("dentro cuando no hay previsto ni gasto", () => {
     expect(calcularEstado(0, 0, 0.1)).toBe("dentro");
   });
+
+  it("dentro cuando el gasto neto es negativo (un ingreso en la categoría supera al gasto)", () => {
+    expect(calcularEstado(-20, 100, 0.1)).toBe("dentro");
+  });
 });

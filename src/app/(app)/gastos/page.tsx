@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
+import { rangoMes } from "@/lib/finance/months";
+import { MonthPicker } from "@/components/MonthPicker";
 import { AddExpenseSheet } from "./AddExpenseSheet";
 
 function formatearEuros(valor: number): string {
@@ -9,29 +11,30 @@ function formatearFecha(fechaISO: string): string {
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(new Date(fechaISO));
 }
 
-export default async function GastosPage() {
+export default async function GastosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string }>;
+}) {
   const supabase = await createClient();
-
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth() + 1;
-  const inicioMes = `${year}-${String(month).padStart(2, "0")}-01`;
-  const inicioMesSiguiente = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  const { mes } = await searchParams;
+  const { inicio, inicioSiguiente, mesISO } = rangoMes(mes);
 
   const [{ data: categorias }, { data: movimientos }] = await Promise.all([
     supabase.from("categories").select("id, nombre").order("orden"),
     supabase
       .from("transactions")
       .select("id, fecha, importe, concepto, categories(nombre)")
-      .gte("fecha", inicioMes)
-      .lt("fecha", inicioMesSiguiente)
+      .gte("fecha", inicio)
+      .lt("fecha", inicioSiguiente)
       .order("fecha", { ascending: false }),
   ]);
 
   return (
     <main className="flex-1 px-5 pt-10 pb-28 max-w-sm mx-auto w-full">
       <h1 className="text-[1.75rem] font-bold text-label mb-1">Gastos</h1>
-      <p className="text-label-2 text-[0.9375rem] mb-6">Este mes</p>
+
+      <MonthPicker mesISO={mesISO} basePath="/gastos" />
 
       <div className="list">
         {(movimientos ?? []).map((m) => (
@@ -48,7 +51,7 @@ export default async function GastosPage() {
         ))}
         {(movimientos ?? []).length === 0 && (
           <div className="list-row">
-            <p className="text-label-2">Todavía no has apuntado ningún gasto este mes.</p>
+            <p className="text-label-2">No hay movimientos en este mes.</p>
           </div>
         )}
       </div>

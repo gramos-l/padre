@@ -40,6 +40,8 @@ export default async function ResumenPage() {
 
   function calcularFila(categoria: Categoria): FilaCategoria {
     const previsto = params ? calcularPresupuestoCategoria(categoria, params, year, month) : 0;
+    // Positivo = gasto neto; si hay ingresos/devoluciones en la categoría,
+    // ya vienen restados (se guardan en negativo).
     const gastado = gastadoPorCategoria.get(categoria.id) ?? 0;
     return { id: categoria.id, nombre: categoria.nombre, previsto, gastado, estado: calcularEstado(gastado, previsto, margenAviso) };
   }
