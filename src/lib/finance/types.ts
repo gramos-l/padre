@@ -54,12 +54,16 @@ export type ParametrosProyeccion = ParametrosPresupuesto & {
   plan_ahorro_bbva_impuestos: number;
 
   hipoteca_capital_pendiente: number;
-  hipoteca_meses_restantes: number | null;
   hipoteca_tipo_fijo: number;
   hipoteca_tipo_fijo_hasta: string | null;
   hipoteca_tipo_variable: number;
   hipoteca_cancelar_en: string | null;
   hipoteca_comision_cancelacion: number;
+
+  coche_moto_baja_desde_edad: number | null;
+  coche_moto_reduccion: number | null;
+  ocio_cambia_desde_edad: number | null;
+  ocio_importe_nuevo: number | null;
 
   dinero_disponible_inicio: number;
   rentabilidad_anual: number;
@@ -70,6 +74,8 @@ export type ParametrosProyeccion = ParametrosPresupuesto & {
   gasto_fijo_a_medida_desde: string | null;
   gasto_fijo_a_medida_subida_anual: number;
 };
+
+export type CobroExtra = { importe: number; impuestos: number; mes: string };
 
 export type MesProyeccion = {
   mes: number;

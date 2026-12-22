@@ -13,12 +13,13 @@ const HORIZONTE_SIN_FECHA_NACIMIENTO_MESES = 480; // 40 años, como el Excel
 export default async function ProyeccionPage() {
   const supabase = await createClient();
 
-  const [{ data: params }, { data: categorias }] = await Promise.all([
+  const [{ data: params }, { data: categorias }, { data: cobrosExtra }] = await Promise.all([
     supabase.from("financial_params").select("*").single(),
     supabase
       .from("categories")
       .select("id, nombre, grupo, importe_base, periodicidad, edad_fin, orden, parent_id")
       .order("orden"),
+    supabase.from("extra_income").select("importe, impuestos, mes"),
   ]);
 
   if (!params) {
@@ -39,7 +40,12 @@ export default async function ProyeccionPage() {
     mesesTotales = Math.max(1, (parametros.simular_hasta_edad - edadInicio) * 12);
   }
 
-  const filas = calcularProyeccion(parametros, (categorias as Categoria[] | null) ?? [], mesesTotales);
+  const filas = calcularProyeccion(
+    parametros,
+    (categorias as Categoria[] | null) ?? [],
+    mesesTotales,
+    cobrosExtra ?? [],
+  );
 
   const datosGrafico = filas
     .filter((f) => f.month === 1 || f.mes === 0)

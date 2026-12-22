@@ -28,12 +28,20 @@ export const SECCIONES: { titulo: string; campos: CampoSpec[] }[] = [
     titulo: "Hipoteca",
     campos: [
       { name: "hipoteca_capital_pendiente", label: "Capital pendiente al inicio (€)", type: "number" },
-      { name: "hipoteca_meses_restantes", label: "Meses de plazo restantes", type: "number" },
       { name: "hipoteca_tipo_fijo", label: "Tipo fijo (%)", type: "percent" },
       { name: "hipoteca_tipo_fijo_hasta", label: "Tipo fijo hasta", type: "date" },
       { name: "hipoteca_tipo_variable", label: "Tipo variable después (%)", type: "percent" },
       { name: "hipoteca_cancelar_en", label: "Cancelar la hipoteca en (opcional)", type: "date" },
       { name: "hipoteca_comision_cancelacion", label: "Comisión de cancelación (%)", type: "percent" },
+    ],
+  },
+  {
+    titulo: "Gastos que cambian con la edad",
+    campos: [
+      { name: "coche_moto_baja_desde_edad", label: "Coche y moto: bajan desde los (años)", type: "number" },
+      { name: "coche_moto_reduccion", label: "Coche y moto: reducción (%)", type: "percent" },
+      { name: "ocio_cambia_desde_edad", label: "Ocio: pasa a otro importe desde los (años)", type: "number" },
+      { name: "ocio_importe_nuevo", label: "Ocio: importe mensual desde esa edad (€)", type: "number" },
     ],
   },
   {

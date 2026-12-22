@@ -23,12 +23,16 @@ const CAMPOS: Record<string, "texto" | "numero" | "fecha"> = {
   plan_ahorro_bbva_impuestos: "numero",
 
   hipoteca_capital_pendiente: "numero",
-  hipoteca_meses_restantes: "numero",
   hipoteca_tipo_fijo: "numero",
   hipoteca_tipo_fijo_hasta: "fecha",
   hipoteca_tipo_variable: "numero",
   hipoteca_cancelar_en: "fecha",
   hipoteca_comision_cancelacion: "numero",
+
+  coche_moto_baja_desde_edad: "numero",
+  coche_moto_reduccion: "numero",
+  ocio_cambia_desde_edad: "numero",
+  ocio_importe_nuevo: "numero",
 
   dinero_disponible_inicio: "numero",
   rentabilidad_anual: "numero",
