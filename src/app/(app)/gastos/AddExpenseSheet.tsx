@@ -38,7 +38,7 @@ export function AddExpenseSheet({ categorias }: { categorias: CategoriaOpcion[] 
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={() => setOpen(false)}>
+        <div className="sheet-backdrop fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={() => setOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-grabber" />
             <div className="flex justify-between items-center mb-4">

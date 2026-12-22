@@ -42,7 +42,7 @@ export function EditExpenseSheet({
   }, [pending, state]);
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={onClose}>
+    <div className="sheet-backdrop fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grabber" />
         <div className="flex justify-between items-center mb-4">

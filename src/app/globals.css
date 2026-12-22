@@ -96,6 +96,16 @@
 
 * {
   box-sizing: border-box;
+  /* Quita el retardo de ~300ms y el doble-tap-para-zoom del navegador en
+     cualquier elemento; sin esto, cada toque se siente con retardo. */
+  touch-action: manipulation;
+}
+
+html {
+  /* El rectángulo gris de resaltado táctil por defecto no respeta las
+     esquinas redondeadas de los botones; cada elemento da su propio
+     feedback (:active) en su lugar. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -113,6 +123,15 @@ body {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
   border-radius: 6px;
+}
+
+button,
+a,
+.list-row,
+.tab,
+.segmented button {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ---------- Botones ---------- */
@@ -207,9 +226,15 @@ body {
   font: inherit;
   text-align: left;
   width: 100%;
+  transition: background-color 0.1s ease-out;
 }
-button.list-row {
+button.list-row,
+a.list-row {
   cursor: pointer;
+}
+button.list-row:active,
+a.list-row:active {
+  background-color: var(--fill-2);
 }
 .list-row + .list-row::before {
   content: "";
@@ -227,10 +252,24 @@ button.list-row {
   border-radius: var(--radius-lg);
   padding: 16px;
 }
+.sheet-backdrop {
+  animation: backdrop-fade-in 0.2s ease-out both;
+}
 .sheet {
   background: var(--bg-cell);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   padding: 8px 16px 24px;
+  animation: sheet-slide-up 0.3s var(--ease-sheet) both;
+}
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
 }
 .sheet-grabber {
   width: 36px;
@@ -263,6 +302,9 @@ button.list-row {
 .segmented button[aria-pressed="true"] {
   background: var(--segment-selected);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 3px 8px rgba(0, 0, 0, 0.06);
+}
+.segmented button:active {
+  opacity: 0.6;
 }
 
 /* ---------- Tab bar inferior ---------- */
@@ -300,6 +342,9 @@ button.list-row {
 }
 .tab[aria-current="page"] {
   color: var(--accent-text);
+}
+.tab:active {
+  opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
