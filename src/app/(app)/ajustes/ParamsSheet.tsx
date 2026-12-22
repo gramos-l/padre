@@ -24,12 +24,10 @@ export function ParamsSheet({
   titulo,
   campos,
   valores,
-  trigger,
 }: {
   titulo: string;
   campos: CampoSpec[];
   valores: Record<string, string | number | null>;
-  trigger: (abrir: () => void) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState(actualizarParams, initialState);
@@ -51,7 +49,10 @@ export function ParamsSheet({
 
   return (
     <>
-      {trigger(() => setOpen(true))}
+      <button type="button" className="list-row" onClick={() => setOpen(true)}>
+        <p>{titulo}</p>
+        <span className="chevron text-label-3">›</span>
+      </button>
 
       {open && (
         <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={() => setOpen(false)}>

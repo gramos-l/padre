@@ -34,18 +34,7 @@ export default async function AjustesPage() {
       <p className="list-section-header">Datos del plan</p>
       <div className="list mb-6">
         {SECCIONES.map((seccion) => (
-          <ParamsSheet
-            key={seccion.titulo}
-            titulo={seccion.titulo}
-            campos={seccion.campos}
-            valores={valoresParams}
-            trigger={(abrir) => (
-              <button type="button" className="list-row" onClick={abrir}>
-                <p>{seccion.titulo}</p>
-                <span className="chevron text-label-3">›</span>
-              </button>
-            )}
-          />
+          <ParamsSheet key={seccion.titulo} titulo={seccion.titulo} campos={seccion.campos} valores={valoresParams} />
         ))}
       </div>
 
