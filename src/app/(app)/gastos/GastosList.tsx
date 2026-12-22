@@ -15,13 +15,19 @@ function formatearFecha(fechaISO: string): string {
 }
 
 export function GastosList({ movimientos, categorias }: { movimientos: MovimientoFila[]; categorias: CategoriaOpcion[] }) {
-  const [editando, setEditando] = useState<MovimientoFila | null>(null);
+  const [movimiento, setMovimiento] = useState<MovimientoFila | null>(null);
+  const [abierto, setAbierto] = useState(false);
+
+  function abrir(m: MovimientoFila) {
+    setMovimiento(m);
+    setAbierto(true);
+  }
 
   return (
     <>
       <div className="list">
         {movimientos.map((m) => (
-          <button type="button" className="list-row" key={m.id} onClick={() => setEditando(m)}>
+          <button type="button" className="list-row" key={m.id} onClick={() => abrir(m)}>
             <div>
               <p>{m.categoriaNombre}</p>
               <p className="text-label-2 text-[0.8125rem]">
@@ -41,8 +47,8 @@ export function GastosList({ movimientos, categorias }: { movimientos: Movimient
         )}
       </div>
 
-      {editando && (
-        <EditExpenseSheet movimiento={editando} categorias={categorias} onClose={() => setEditando(null)} />
+      {movimiento && (
+        <EditExpenseSheet movimiento={movimiento} categorias={categorias} open={abierto} onClose={() => setAbierto(false)} />
       )}
     </>
   );

@@ -41,6 +41,11 @@
     "Helvetica Neue", Arial, sans-serif;
 
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Ancho de pantalla del iPhone 17 (393pt). Las pantallas usan este ancho
+     fijo tanto en móvil (donde coincide con el viewport real) como en
+     ordenador (donde centra una columna del tamaño de un iPhone). */
+  --max-width-device: 24.5625rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -92,6 +97,7 @@
   --radius-lg: var(--radius-lg);
   --radius-pill: var(--radius-pill);
   --font-sans: var(--font-system);
+  --max-width-device: var(--max-width-device);
 }
 
 * {
@@ -271,10 +277,17 @@ a.list-row:active {
     transform: translateY(100%);
   }
 }
+.sheet-grabber-area {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0;
+  margin: -8px 0 4px;
+  touch-action: none;
+  cursor: grab;
+}
 .sheet-grabber {
   width: 36px;
   height: 5px;
-  margin: 0 auto 12px;
   border-radius: var(--radius-pill);
   background: var(--label-3);
 }
@@ -324,7 +337,40 @@ a.list-row:active {
   border: 0.5px solid var(--separator);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.08);
 }
+/* Pastilla de cristal líquido tras la pestaña activa (liquid-glass.md):
+   especular, translúcida, se desliza entre pestañas en vez de depender solo
+   del color del texto para marcar la selección. */
+.tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.28));
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.8),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.06),
+    0 1px 1px rgba(0, 0, 0, 0.04),
+    0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 0.5px solid rgba(255, 255, 255, 0.5);
+  transition: transform 0.4s var(--ease-sheet), width 0.4s var(--ease-sheet);
+  pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  .tab-indicator {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.22),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.3),
+      0 4px 12px rgba(0, 0, 0, 0.35);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+}
 .tab {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 44px;
   min-width: 44px;
@@ -339,17 +385,44 @@ a.list-row:active {
   color: var(--label-2);
   font: 500 0.6875rem/1 var(--font-system);
   cursor: pointer;
+  transition: color 0.2s ease-out;
 }
 .tab[aria-current="page"] {
-  color: var(--accent-text);
+  color: var(--label);
+  font-weight: 700;
 }
 .tab:active {
   opacity: 0.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tab-indicator {
+    transition: none;
+  }
+}
+
+/* ---------- Transiciones de pantalla ---------- */
+@keyframes screen-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* El contenido real aparece con una transición suave en vez de un chasquido
+   brusco al reemplazar el esqueleto de carga (loading.md › Best practices). */
+.screen-fade-in {
+  animation: screen-fade-in 0.3s ease-out both;
+}
+/* El esqueleto permanece invisible los primeros instantes: si la pantalla
+   carga rápido, el usuario nunca llega a ver el parpadeo del esqueleto. */
+.skeleton-fade-in {
+  animation: screen-fade-in 0.25s ease-out 0.15s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }

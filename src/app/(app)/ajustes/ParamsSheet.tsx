@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Sheet } from "@/components/Sheet";
 import { actualizarParams, type ActualizarParamsState } from "./paramsActions";
 
 export type CampoSpec = {
@@ -54,73 +55,68 @@ export function ParamsSheet({
         <span className="chevron text-label-3">›</span>
       </button>
 
-      {open && (
-        <div className="sheet-backdrop fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={() => setOpen(false)}>
-          <div className="sheet max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grabber" />
-            <div className="flex justify-between items-center mb-4">
-              <button type="button" className="btn btn--plain" onClick={() => setOpen(false)}>
-                Cancelar
-              </button>
-              <p className="font-semibold">{titulo}</p>
-              <button type="submit" form={`form-params-${titulo}`} className="btn btn--plain" disabled={pending}>
-                Guardar
-              </button>
-            </div>
-
-            <form id={`form-params-${titulo}`} action={formAction} className="flex flex-col gap-3">
-              {campos.map((campo) => (
-                <label key={campo.name} className="flex flex-col gap-1">
-                  <span className="text-label-2 text-[0.8125rem]">{campo.label}</span>
-                  {campo.type === "select" ? (
-                    <select className="field" name={campo.name} defaultValue={valorInicialCampo(campo, valores)}>
-                      {campo.opciones?.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : campo.type === "percent" ? (
-                    <>
-                      <input
-                        className="field"
-                        type="number"
-                        step="0.01"
-                        placeholder={campo.placeholder}
-                        value={porcentajes[campo.name] ?? ""}
-                        onChange={(e) => setPorcentajes((prev) => ({ ...prev, [campo.name]: e.target.value }))}
-                      />
-                      <input
-                        type="hidden"
-                        name={campo.name}
-                        value={
-                          porcentajes[campo.name] === "" || porcentajes[campo.name] === undefined
-                            ? ""
-                            : String(Number(porcentajes[campo.name]) / 100)
-                        }
-                      />
-                    </>
-                  ) : (
-                    <input
-                      className="field"
-                      type={campo.type}
-                      name={campo.name}
-                      placeholder={campo.placeholder}
-                      defaultValue={valorInicialCampo(campo, valores)}
-                    />
-                  )}
-                </label>
-              ))}
-
-              {state.error && (
-                <p role="alert" className="text-[0.875rem] text-red">
-                  {state.error}
-                </p>
-              )}
-            </form>
-          </div>
+      <Sheet open={open} onClose={() => setOpen(false)} maxHeight>
+        <div className="flex justify-between items-center mb-4">
+          <button type="button" className="btn btn--plain" onClick={() => setOpen(false)}>
+            Cancelar
+          </button>
+          <p className="font-semibold">{titulo}</p>
+          <button type="submit" form={`form-params-${titulo}`} className="btn btn--plain" disabled={pending}>
+            Guardar
+          </button>
         </div>
-      )}
+
+        <form id={`form-params-${titulo}`} action={formAction} className="flex flex-col gap-3">
+          {campos.map((campo) => (
+            <label key={campo.name} className="flex flex-col gap-1">
+              <span className="text-label-2 text-[0.8125rem]">{campo.label}</span>
+              {campo.type === "select" ? (
+                <select className="field" name={campo.name} defaultValue={valorInicialCampo(campo, valores)}>
+                  {campo.opciones?.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              ) : campo.type === "percent" ? (
+                <>
+                  <input
+                    className="field"
+                    type="number"
+                    step="0.01"
+                    placeholder={campo.placeholder}
+                    value={porcentajes[campo.name] ?? ""}
+                    onChange={(e) => setPorcentajes((prev) => ({ ...prev, [campo.name]: e.target.value }))}
+                  />
+                  <input
+                    type="hidden"
+                    name={campo.name}
+                    value={
+                      porcentajes[campo.name] === "" || porcentajes[campo.name] === undefined
+                        ? ""
+                        : String(Number(porcentajes[campo.name]) / 100)
+                    }
+                  />
+                </>
+              ) : (
+                <input
+                  className="field"
+                  type={campo.type}
+                  name={campo.name}
+                  placeholder={campo.placeholder}
+                  defaultValue={valorInicialCampo(campo, valores)}
+                />
+              )}
+            </label>
+          ))}
+
+          {state.error && (
+            <p role="alert" className="text-[0.875rem] text-red">
+              {state.error}
+            </p>
+          )}
+        </form>
+      </Sheet>
     </>
   );
 }

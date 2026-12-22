@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Sheet } from "@/components/Sheet";
 import { actualizarGasto, type ActualizarGastoState } from "./actions";
 
 type CategoriaOpcion = { id: string; nombre: string };
@@ -21,10 +22,12 @@ function formatearEuros(valor: number): string {
 export function EditExpenseSheet({
   movimiento,
   categorias,
+  open,
   onClose,
 }: {
   movimiento: MovimientoEditable;
   categorias: CategoriaOpcion[];
+  open: boolean;
   onClose: () => void;
 }) {
   const [state, formAction, pending] = useActionState(actualizarGasto, initialState);
@@ -42,64 +45,61 @@ export function EditExpenseSheet({
   }, [pending, state]);
 
   return (
-    <div className="sheet-backdrop fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grabber" />
-        <div className="flex justify-between items-center mb-4">
-          <button type="button" className="btn btn--plain" onClick={onClose}>
-            Cancelar
+    <Sheet open={open} onClose={onClose}>
+      <div className="flex justify-between items-center mb-4">
+        <button type="button" className="btn btn--plain" onClick={onClose}>
+          Cancelar
+        </button>
+        <p className="font-semibold">Editar movimiento</p>
+        <button type="submit" form="form-editar-gasto" className="btn btn--plain" disabled={pending}>
+          Guardar
+        </button>
+      </div>
+
+      <form id="form-editar-gasto" action={formAction} className="flex flex-col gap-3">
+        <input type="hidden" name="id" value={movimiento.id} />
+        <input type="hidden" name="importe" value={esIngreso ? -Number(importeAbs || 0) : Number(importeAbs || 0)} />
+
+        <div className="segmented self-start">
+          <button type="button" aria-pressed={!esIngreso} onClick={() => setEsIngreso(false)}>
+            Gasto
           </button>
-          <p className="font-semibold">Editar movimiento</p>
-          <button type="submit" form="form-editar-gasto" className="btn btn--plain" disabled={pending}>
-            Guardar
+          <button type="button" aria-pressed={esIngreso} onClick={() => setEsIngreso(true)}>
+            Ingreso / devolución
           </button>
         </div>
 
-        <form id="form-editar-gasto" action={formAction} className="flex flex-col gap-3">
-          <input type="hidden" name="id" value={movimiento.id} />
-          <input type="hidden" name="importe" value={esIngreso ? -Number(importeAbs || 0) : Number(importeAbs || 0)} />
+        <input className="field" type="date" name="fecha" defaultValue={movimiento.fecha} required />
+        <input
+          className="field"
+          type="number"
+          placeholder="Importe (€)"
+          inputMode="decimal"
+          step="0.01"
+          min="0.01"
+          value={importeAbs}
+          onChange={(e) => setImporteAbs(e.target.value)}
+          required
+        />
+        <select className="field" name="categoria_id" required defaultValue={movimiento.categoriaId}>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+        <input className="field" type="text" name="concepto" defaultValue={movimiento.concepto} placeholder="Nota" />
 
-          <div className="segmented self-start">
-            <button type="button" aria-pressed={!esIngreso} onClick={() => setEsIngreso(false)}>
-              Gasto
-            </button>
-            <button type="button" aria-pressed={esIngreso} onClick={() => setEsIngreso(true)}>
-              Ingreso / devolución
-            </button>
-          </div>
+        <p className="text-label-2 text-[0.8125rem]">
+          Se guardará como {esIngreso ? "ingreso" : "gasto"}: {formatearEuros(Number(importeAbs || 0))}
+        </p>
 
-          <input className="field" type="date" name="fecha" defaultValue={movimiento.fecha} required />
-          <input
-            className="field"
-            type="number"
-            placeholder="Importe (€)"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
-            value={importeAbs}
-            onChange={(e) => setImporteAbs(e.target.value)}
-            required
-          />
-          <select className="field" name="categoria_id" required defaultValue={movimiento.categoriaId}>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </select>
-          <input className="field" type="text" name="concepto" defaultValue={movimiento.concepto} placeholder="Nota" />
-
-          <p className="text-label-2 text-[0.8125rem]">
-            Se guardará como {esIngreso ? "ingreso" : "gasto"}: {formatearEuros(Number(importeAbs || 0))}
+        {state.error && (
+          <p role="alert" className="text-[0.875rem] text-red">
+            {state.error}
           </p>
-
-          {state.error && (
-            <p role="alert" className="text-[0.875rem] text-red">
-              {state.error}
-            </p>
-          )}
-        </form>
-      </div>
-    </div>
+        )}
+      </form>
+    </Sheet>
   );
 }

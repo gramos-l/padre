@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const TABS = [
   { href: "/", label: "Resumen", icon: IconResumen },
@@ -14,14 +14,43 @@ const TABS = [
 
 export function TabBar() {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [indicador, setIndicador] = useState<{ left: number; width: number } | null>(null);
+
+  const activeIndex = TABS.findIndex((tab) => (tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href)));
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const el = tabRefs.current[activeIndex];
+    if (!nav || !el) return;
+    const navRect = nav.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    setIndicador({ left: elRect.left - navRect.left, width: elRect.width });
+  }, [activeIndex]);
 
   return (
-    <nav className="tabbar" aria-label="Navegación principal">
-      {TABS.map((tab) => {
-        const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+    <nav className="tabbar" aria-label="Navegación principal" ref={navRef}>
+      {indicador && (
+        <div
+          className="tab-indicator"
+          aria-hidden="true"
+          style={{ transform: `translateX(${indicador.left}px)`, width: indicador.width }}
+        />
+      )}
+      {TABS.map((tab, i) => {
+        const active = i === activeIndex;
         const Icon = tab.icon;
         return (
-          <Link key={tab.href} href={tab.href} className="tab" aria-current={active ? "page" : undefined}>
+          <Link
+            key={tab.href}
+            href={tab.href}
+            ref={(el) => {
+              tabRefs.current[i] = el;
+            }}
+            className="tab"
+            aria-current={active ? "page" : undefined}
+          >
             <Icon />
             <span>{tab.label}</span>
           </Link>

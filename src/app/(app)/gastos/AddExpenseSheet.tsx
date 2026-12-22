@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { Sheet } from "@/components/Sheet";
 import { crearGasto, type CrearGastoState } from "./actions";
 
 type CategoriaOpcion = { id: string; nombre: string };
@@ -37,53 +38,48 @@ export function AddExpenseSheet({ categorias }: { categorias: CategoriaOpcion[] 
         + Gasto
       </button>
 
-      {open && (
-        <div className="sheet-backdrop fixed inset-0 z-30 flex flex-col justify-end bg-black/30" onClick={() => setOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-grabber" />
-            <div className="flex justify-between items-center mb-4">
-              <button type="button" className="btn btn--plain" onClick={() => setOpen(false)}>
-                Cancelar
-              </button>
-              <p className="font-semibold">Añadir gasto</p>
-              <button type="submit" form="form-nuevo-gasto" className="btn btn--plain" disabled={pending}>
-                Guardar
-              </button>
-            </div>
-
-            <form id="form-nuevo-gasto" ref={formRef} action={formAction} className="flex flex-col gap-3">
-              <input className="field" type="date" name="fecha" defaultValue={hoyISO()} required />
-              <input
-                className="field"
-                type="number"
-                name="importe"
-                placeholder="Importe (€)"
-                inputMode="decimal"
-                step="0.01"
-                min="0.01"
-                required
-              />
-              <select className="field" name="categoria_id" required defaultValue="">
-                <option value="" disabled>
-                  Categoría
-                </option>
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-              <input className="field" type="text" name="concepto" placeholder="Nota (opcional)" />
-
-              {state.error && (
-                <p role="alert" className="text-[0.875rem] text-red">
-                  {state.error}
-                </p>
-              )}
-            </form>
-          </div>
+      <Sheet open={open} onClose={() => setOpen(false)}>
+        <div className="flex justify-between items-center mb-4">
+          <button type="button" className="btn btn--plain" onClick={() => setOpen(false)}>
+            Cancelar
+          </button>
+          <p className="font-semibold">Añadir gasto</p>
+          <button type="submit" form="form-nuevo-gasto" className="btn btn--plain" disabled={pending}>
+            Guardar
+          </button>
         </div>
-      )}
+
+        <form id="form-nuevo-gasto" ref={formRef} action={formAction} className="flex flex-col gap-3">
+          <input className="field" type="date" name="fecha" defaultValue={hoyISO()} required />
+          <input
+            className="field"
+            type="number"
+            name="importe"
+            placeholder="Importe (€)"
+            inputMode="decimal"
+            step="0.01"
+            min="0.01"
+            required
+          />
+          <select className="field" name="categoria_id" required defaultValue="">
+            <option value="" disabled>
+              Categoría
+            </option>
+            {categorias.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+          <input className="field" type="text" name="concepto" placeholder="Nota (opcional)" />
+
+          {state.error && (
+            <p role="alert" className="text-[0.875rem] text-red">
+              {state.error}
+            </p>
+          )}
+        </form>
+      </Sheet>
     </>
   );
 }

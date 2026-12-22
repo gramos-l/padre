@@ -15,7 +15,7 @@ export default function LoginPage() {
   const pending = mode === "sign-in" ? signInPending : signUpPending;
 
   return (
-    <main className="flex-1 flex flex-col justify-center px-5 py-10 max-w-sm mx-auto w-full">
+    <main className="flex-1 flex flex-col justify-center px-5 py-10 max-w-device mx-auto w-full screen-fade-in">
       <h1 className="text-[1.75rem] font-bold text-label mb-1">Gestión presupuestaria</h1>
       <p className="text-label-2 text-[0.9375rem] mb-8">
         {mode === "sign-in" ? "Inicia sesión para ver tu presupuesto." : "Crea tu cuenta."}

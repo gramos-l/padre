@@ -1,25 +1,28 @@
 import { createClient } from "@/lib/supabase/server";
 import { calcularPresupuestoCategoria } from "@/lib/finance/presupuesto";
 import { calcularEstado } from "@/lib/finance/estado";
+import { rangoMes } from "@/lib/finance/months";
 import { agruparPorPadre, type Categoria } from "@/lib/finance/types";
 import { CategoryList, type FilaCategoria, type FilaConHijas } from "./CategoryList";
+import { MonthPicker } from "@/components/MonthPicker";
 import Link from "next/link";
 
 function formatearEuros(valor: number): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(valor);
 }
 
-export default async function ResumenPage() {
+export default async function ResumenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string }>;
+}) {
   const supabase = await createClient();
+  const { mes } = await searchParams;
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const now = new Date();
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth() + 1;
-  const inicioMes = `${year}-${String(month).padStart(2, "0")}-01`;
-  const inicioMesSiguiente = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  const { year, month, inicio: inicioMes, inicioSiguiente: inicioMesSiguiente, mesISO } = rangoMes(mes);
 
   const [{ data: params }, { data: categorias }, { data: transacciones }] = await Promise.all([
     supabase.from("financial_params").select("fecha_nacimiento, mes_inicio_simulacion, inflacion_anual, margen_aviso").single(),
@@ -70,9 +73,11 @@ export default async function ResumenPage() {
   const totalGastado = filas.reduce((acc, f) => acc + f.gastado, 0);
 
   return (
-    <main className="flex-1 px-5 pt-10 pb-28 max-w-sm mx-auto w-full">
+    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full screen-fade-in">
       <h1 className="text-[1.75rem] font-bold text-label mb-1">Resumen</h1>
       <p className="text-label-2 text-[0.9375rem] mb-6">{user?.email}</p>
+
+      <MonthPicker mesISO={mesISO} basePath="/" />
 
       <div className="card flex justify-between mb-6">
         <div>
@@ -86,7 +91,7 @@ export default async function ResumenPage() {
       </div>
 
       {sinClasificarTotal !== 0 && (
-        <Link href="/gastos" className="list-row card mb-6" style={{ borderLeft: "3px solid var(--orange)" }}>
+        <Link href={`/gastos?mes=${mesISO}`} className="list-row card mb-6" style={{ borderLeft: "3px solid var(--orange)" }}>
           <div>
             <p>Sin clasificar</p>
             <p className="text-label-2 text-[0.8125rem]">Toca para asignarles una categoría</p>
