@@ -20,3 +20,25 @@ export function rangoMes(mesISO: string | undefined, ahora: Date = new Date()): 
 
   return { year, month, inicio, inicioSiguiente, mesISO: `${year}-${String(month).padStart(2, "0")}` };
 }
+
+/** Año y mes resultantes de sumar (o restar) n meses a una fecha "YYYY-MM-DD". */
+export function sumarMeses(fechaISO: string, n: number): { year: number; month: number } {
+  const [year, month] = fechaISO.slice(0, 7).split("-").map(Number);
+  const totalMeses = (year * 12 + (month - 1)) + n;
+  return { year: Math.floor(totalMeses / 12), month: (totalMeses % 12) + 1 };
+}
+
+/** Edad que se tiene en un año/mes dados, a partir de la fecha de nacimiento. */
+export function calcularEdad(fechaNacimientoISO: string, year: number, month: number): number {
+  const nacimiento = new Date(fechaNacimientoISO);
+  const nacYear = nacimiento.getUTCFullYear();
+  const nacMonth = nacimiento.getUTCMonth() + 1;
+  let edad = year - nacYear;
+  if (month < nacMonth) edad -= 1;
+  return edad;
+}
+
+/** ¿El mes/año "a" es anterior o igual a "b"? Compara solo año y mes. */
+export function esMesAnteriorOIgual(a: { year: number; month: number }, b: { year: number; month: number }): boolean {
+  return a.year < b.year || (a.year === b.year && a.month <= b.month);
+}

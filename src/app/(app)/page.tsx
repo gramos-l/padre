@@ -3,6 +3,7 @@ import { calcularPresupuestoCategoria } from "@/lib/finance/presupuesto";
 import { calcularEstado } from "@/lib/finance/estado";
 import { agruparPorPadre, type Categoria } from "@/lib/finance/types";
 import { CategoryList, type FilaCategoria, type FilaConHijas } from "./CategoryList";
+import Link from "next/link";
 
 function formatearEuros(valor: number): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(valor);
@@ -25,7 +26,6 @@ export default async function ResumenPage() {
     supabase
       .from("categories")
       .select("id, nombre, grupo, importe_base, periodicidad, edad_fin, orden, parent_id")
-      .neq("grupo", "sin_clasificar")
       .order("orden"),
     supabase.from("transactions").select("categoria_id, importe").gte("fecha", inicioMes).lt("fecha", inicioMesSiguiente),
   ]);
@@ -35,6 +35,11 @@ export default async function ResumenPage() {
     if (!t.categoria_id) continue;
     gastadoPorCategoria.set(t.categoria_id, (gastadoPorCategoria.get(t.categoria_id) ?? 0) + Number(t.importe));
   }
+
+  const todasLasCategorias = (categorias as Categoria[] | null) ?? [];
+  const sinClasificar = todasLasCategorias.find((c) => c.grupo === "sin_clasificar");
+  const sinClasificarTotal = sinClasificar ? gastadoPorCategoria.get(sinClasificar.id) ?? 0 : 0;
+  const categoriasPresupuestadas = todasLasCategorias.filter((c) => c.grupo !== "sin_clasificar");
 
   const margenAviso = params?.margen_aviso ?? 0.1;
 
@@ -46,7 +51,7 @@ export default async function ResumenPage() {
     return { id: categoria.id, nombre: categoria.nombre, previsto, gastado, estado: calcularEstado(gastado, previsto, margenAviso) };
   }
 
-  const arbol = agruparPorPadre((categorias as Categoria[] | null) ?? []);
+  const arbol = agruparPorPadre(categoriasPresupuestadas);
   const filas: FilaConHijas[] = arbol.map((padre) => {
     const propia = calcularFila(padre);
     const hijas = padre.hijas.map(calcularFila);
@@ -79,6 +84,18 @@ export default async function ResumenPage() {
           <p className="text-[1.25rem] font-semibold">{formatearEuros(totalGastado)}</p>
         </div>
       </div>
+
+      {sinClasificarTotal !== 0 && (
+        <Link href="/gastos" className="list-row card mb-6" style={{ borderLeft: "3px solid var(--orange)" }}>
+          <div>
+            <p>Sin clasificar</p>
+            <p className="text-label-2 text-[0.8125rem]">Toca para asignarles una categoría</p>
+          </div>
+          <span className="font-medium" style={{ color: "var(--orange)" }}>
+            {formatearEuros(sinClasificarTotal)}
+          </span>
+        </Link>
+      )}
 
       <p className="list-section-header">Categorías</p>
       <CategoryList filas={filas} />

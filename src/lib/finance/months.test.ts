@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthsBetween, rangoMes } from "./months";
+import { calcularEdad, esMesAnteriorOIgual, monthsBetween, rangoMes, sumarMeses } from "./months";
 
 describe("monthsBetween", () => {
   it("es 0 para el mismo mes", () => {

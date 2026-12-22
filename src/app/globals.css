@@ -21,6 +21,8 @@
 
   --fill: rgba(120, 120, 128, 0.2);
   --fill-2: rgba(120, 120, 128, 0.12);
+  --segment-track: rgba(118, 118, 128, 0.12);
+  --segment-selected: #ffffff;
 
   --accent: #007aff;
   --accent-fill: #0071ec;
@@ -54,6 +56,8 @@
     --separator: rgba(84, 84, 88, 0.6);
     --fill: rgba(120, 120, 128, 0.36);
     --fill-2: rgba(120, 120, 128, 0.24);
+    --segment-track: rgba(118, 118, 128, 0.24);
+    --segment-selected: #636366;
     --accent: #0a84ff;
     --accent-fill: #0974df;
     --accent-text: #3f9eff;
@@ -231,6 +235,31 @@ button.list-row {
   margin: 0 auto 12px;
   border-radius: var(--radius-pill);
   background: var(--label-3);
+}
+
+/* ---------- Control segmentado ---------- */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--segment-track);
+  gap: 2px;
+}
+.segmented button {
+  position: relative;
+  min-height: 32px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--label);
+  font: 500 0.9375rem/1 var(--font-system);
+  cursor: pointer;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--segment-selected);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 3px 8px rgba(0, 0, 0, 0.06);
 }
 
 /* ---------- Tab bar inferior ---------- */

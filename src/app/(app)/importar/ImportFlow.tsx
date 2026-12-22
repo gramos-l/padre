@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
-import { aplicarReglas, parseFecha, parseImporte } from "@/lib/finance/import";
+import { aplicarReglas, extraerFechaDeOperacion, limpiarConcepto, parseFecha, parseImporte } from "@/lib/finance/import";
 import { importarMovimientos } from "./actions";
 
 type CategoriaOpcion = { id: string; nombre: string };
 type Regla = { patron: string; categoria_id: string };
 
 type Tabla = { headers: string[]; filas: string[][] };
+type ModoImporte = "signado" | "dos_columnas";
 
 type MovimientoRevision = {
   fecha: string;
@@ -20,6 +21,17 @@ type MovimientoRevision = {
   crearRegla: boolean;
   patronRegla: string;
 };
+
+function primeraCoincidencia(headers: string[], patron: RegExp, excluir: RegExp | null = null): number | null {
+  for (let i = 0; i < headers.length; i++) {
+    if (patron.test(headers[i]) && (!excluir || !excluir.test(headers[i]))) return i;
+  }
+  return null;
+}
+
+function todasLasCoincidencias(headers: string[], patron: RegExp): number[] {
+  return headers.map((h, i) => (patron.test(h) ? i : -1)).filter((i) => i !== -1);
+}
 
 export function ImportFlow({
   categorias,
@@ -33,9 +45,15 @@ export function ImportFlow({
   const [paso, setPaso] = useState<"archivo" | "mapeo" | "revision" | "listo">("archivo");
   const [nombreArchivo, setNombreArchivo] = useState("");
   const [tabla, setTabla] = useState<Tabla | null>(null);
+
   const [colFecha, setColFecha] = useState(0);
-  const [colConcepto, setColConcepto] = useState(1);
-  const [colImporte, setColImporte] = useState(2);
+  const [colsConcepto, setColsConcepto] = useState<number[]>([]);
+  const [modoImporte, setModoImporte] = useState<ModoImporte>("signado");
+  const [colImporte, setColImporte] = useState(0);
+  const [colIngreso, setColIngreso] = useState(0);
+  const [colGasto, setColGasto] = useState(0);
+  const [limpiarActivo, setLimpiarActivo] = useState(true);
+
   const [movimientos, setMovimientos] = useState<MovimientoRevision[]>([]);
   const [filasOmitidas, setFilasOmitidas] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -50,31 +68,79 @@ export function ImportFlow({
     const esCsv = file.name.toLowerCase().endsWith(".csv");
 
     try {
-      let filas: string[][];
+      let todasLasFilas: string[][];
       if (esCsv) {
         const texto = await file.text();
-        const resultadoCsv = Papa.parse<string[]>(texto, { skipEmptyLines: true });
-        filas = resultadoCsv.data;
+        todasLasFilas = Papa.parse<string[]>(texto, { skipEmptyLines: true }).data;
       } else {
         const buffer = await file.arrayBuffer();
         const libro = XLSX.read(buffer, { type: "array" });
         const hoja = libro.Sheets[libro.SheetNames[0]];
-        filas = XLSX.utils.sheet_to_json<string[]>(hoja, { header: 1, blankrows: false, raw: false });
+        todasLasFilas = XLSX.utils.sheet_to_json<string[]>(hoja, { header: 1, blankrows: false, raw: false });
       }
 
-      if (filas.length < 2) {
+      // Algunos bancos meten una fila en blanco (u otra cosa) antes de la
+      // cabecera real; nos quedamos con la primera fila que tenga contenido.
+      const inicio = todasLasFilas.findIndex((fila) => fila.some((celda) => (celda ?? "").trim() !== ""));
+      if (inicio === -1 || todasLasFilas.length - inicio < 2) {
         setError("El archivo no tiene filas de datos (solo cabecera, o está vacío).");
         return;
       }
 
-      setTabla({ headers: filas[0], filas: filas.slice(1) });
-      setColFecha(0);
-      setColConcepto(Math.min(1, filas[0].length - 1));
-      setColImporte(Math.min(2, filas[0].length - 1));
+      const headers = todasLasFilas[inicio];
+      const filas = todasLasFilas.slice(inicio + 1);
+
+      const guessIngreso = primeraCoincidencia(headers, /ingreso|haber|abono/i);
+      const guessGasto = primeraCoincidencia(headers, /gasto|debe|cargo/i);
+      const guessImporte = primeraCoincidencia(headers, /importe|amount/i);
+      const guessFecha =
+        primeraCoincidencia(headers, /fecha.*operaci|^f\.?\s*operaci|date/i) ??
+        primeraCoincidencia(headers, /fecha|^f\.?\s*valor/i) ??
+        0;
+      const guessConcepto = todasLasCoincidencias(headers, /concepto|descrip|detalle/i);
+
+      setTabla({ headers, filas });
+      setColFecha(guessFecha);
+      setColsConcepto(guessConcepto.length > 0 ? guessConcepto : [Math.min(1, headers.length - 1)]);
+
+      if (guessIngreso !== null && guessGasto !== null) {
+        setModoImporte("dos_columnas");
+        setColIngreso(guessIngreso);
+        setColGasto(guessGasto);
+      } else {
+        setModoImporte("signado");
+        setColImporte(guessImporte ?? Math.min(2, headers.length - 1));
+      }
+
       setPaso("mapeo");
     } catch {
       setError("No se ha podido leer el archivo. Comprueba que es un CSV o Excel válido.");
     }
+  }
+
+  function toggleColumnaConcepto(indice: number) {
+    setColsConcepto((prev) => (prev.includes(indice) ? prev.filter((i) => i !== indice) : [...prev, indice].sort()));
+  }
+
+  function construirConcepto(fila: string[]): string {
+    const bruto = colsConcepto
+      .map((i) => fila[i] ?? "")
+      .filter((v) => v.trim() !== "")
+      .join(" ");
+    return limpiarActivo ? limpiarConcepto(bruto) : bruto.trim();
+  }
+
+  /** Gasto en positivo (nuestro convenio) o null si la fila no es un movimiento real. */
+  function importeDeFila(fila: string[]): number | null {
+    if (modoImporte === "signado") {
+      const importe = parseImporte(fila[colImporte] ?? "");
+      return importe === null ? null : -importe;
+    }
+    const gasto = parseImporte(fila[colGasto] ?? "");
+    if (gasto !== null && gasto !== 0) return Math.abs(gasto);
+    const ingreso = parseImporte(fila[colIngreso] ?? "");
+    if (ingreso !== null && ingreso !== 0) return -Math.abs(ingreso);
+    return null;
   }
 
   function confirmarMapeo() {
@@ -83,22 +149,23 @@ export function ImportFlow({
     const procesados: MovimientoRevision[] = [];
 
     for (const fila of tabla.filas) {
-      const fecha = parseFecha(fila[colFecha] ?? "");
-      const importe = parseImporte(fila[colImporte] ?? "");
-      const concepto = (fila[colConcepto] ?? "").trim();
+      const importe = importeDeFila(fila);
+      const concepto = construirConcepto(fila);
+      // Algunos bancos agrupan los cargos de tarjeta por fecha de cobro y
+      // esconden la fecha real de la compra dentro del concepto; si está,
+      // es más fiable que la columna de fecha.
+      const fechaEscondida = colsConcepto.map((i) => extraerFechaDeOperacion(fila[i] ?? "")).find((f) => f !== null);
+      const fecha = fechaEscondida ?? parseFecha(fila[colFecha] ?? "");
       if (!fecha || importe === null || !concepto) {
         omitidas += 1;
         continue;
       }
 
       const categoriaDetectada = aplicarReglas(concepto, reglas);
-      // El banco usa negativo para gasto y positivo para ingreso; nosotros
-      // guardamos lo contrario (positivo = gasto) para que un ingreso reste
-      // directamente del gasto de la categoría a la que se asigne.
       procesados.push({
         fecha,
         concepto,
-        importe: -importe,
+        importe,
         categoriaId: categoriaDetectada ?? categoriaSinClasificarId,
         eraSinClasificar: categoriaDetectada === null,
         crearRegla: false,
@@ -165,8 +232,9 @@ export function ImportFlow({
 
   if (paso === "mapeo" && tabla) {
     return (
-      <div className="card flex flex-col gap-3">
+      <div className="card flex flex-col gap-4">
         <p className="font-semibold">¿Qué columna es cada cosa?</p>
+
         <label className="flex flex-col gap-1">
           <span className="text-label-2 text-[0.8125rem]">Fecha</span>
           <select className="field" value={colFecha} onChange={(e) => setColFecha(Number(e.target.value))}>
@@ -177,26 +245,74 @@ export function ImportFlow({
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-label-2 text-[0.8125rem]">Concepto</span>
-          <select className="field" value={colConcepto} onChange={(e) => setColConcepto(Number(e.target.value))}>
+
+        <div className="flex flex-col gap-1">
+          <span className="text-label-2 text-[0.8125rem]">
+            Concepto (marca todas las columnas que tengan texto útil; se juntan)
+          </span>
+          <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
             {tabla.headers.map((h, i) => (
-              <option key={i} value={i}>
+              <label key={i} className="flex items-center gap-2 text-[0.875rem]">
+                <input type="checkbox" checked={colsConcepto.includes(i)} onChange={() => toggleColumnaConcepto(i)} />
                 {h || `Columna ${i + 1}`}
-              </option>
+              </label>
             ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
+          </div>
+          <label className="flex items-center gap-2 text-[0.8125rem] text-label-2 mt-1">
+            <input type="checkbox" checked={limpiarActivo} onChange={(e) => setLimpiarActivo(e.target.checked)} />
+            Limpiar texto automáticamente (quitar fechas repetidas y espacios de más)
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-2">
           <span className="text-label-2 text-[0.8125rem]">Importe</span>
-          <select className="field" value={colImporte} onChange={(e) => setColImporte(Number(e.target.value))}>
-            {tabla.headers.map((h, i) => (
-              <option key={i} value={i}>
-                {h || `Columna ${i + 1}`}
-              </option>
-            ))}
-          </select>
-        </label>
+          <div className="segmented self-start">
+            <button type="button" aria-pressed={modoImporte === "signado"} onClick={() => setModoImporte("signado")}>
+              Una columna
+            </button>
+            <button
+              type="button"
+              aria-pressed={modoImporte === "dos_columnas"}
+              onClick={() => setModoImporte("dos_columnas")}
+            >
+              Ingreso / Gasto
+            </button>
+          </div>
+
+          {modoImporte === "signado" ? (
+            <select className="field" value={colImporte} onChange={(e) => setColImporte(Number(e.target.value))}>
+              {tabla.headers.map((h, i) => (
+                <option key={i} value={i}>
+                  {h || `Columna ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-label-3 text-[0.75rem]">Columna de ingreso</span>
+                <select className="field" value={colIngreso} onChange={(e) => setColIngreso(Number(e.target.value))}>
+                  {tabla.headers.map((h, i) => (
+                    <option key={i} value={i}>
+                      {h || `Columna ${i + 1}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-label-3 text-[0.75rem]">Columna de gasto</span>
+                <select className="field" value={colGasto} onChange={(e) => setColGasto(Number(e.target.value))}>
+                  {tabla.headers.map((h, i) => (
+                    <option key={i} value={i}>
+                      {h || `Columna ${i + 1}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+
         <button type="button" className="btn btn--prominent btn--block mt-2" onClick={confirmarMapeo}>
           Continuar
         </button>

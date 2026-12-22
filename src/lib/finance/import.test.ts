@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarReglas, parseFecha, parseImporte } from "./import";
+import { aplicarReglas, extraerFechaDeOperacion, limpiarConcepto, parseFecha, parseImporte } from "./import";
 
 describe("aplicarReglas", () => {
   const reglas = [
@@ -45,6 +45,44 @@ describe("parseImporte", () => {
   it("devuelve null si no es numérico", () => {
     expect(parseImporte("abc")).toBeNull();
     expect(parseImporte("")).toBeNull();
+  });
+
+  it("interpreta formato anglosajón con coma de miles y punto decimal", () => {
+    expect(parseImporte("26,425.11")).toBe(26425.11);
+  });
+
+  it("interpreta un importe grande en formato español", () => {
+    expect(parseImporte("26.425,11")).toBe(26425.11);
+  });
+});
+
+describe("limpiarConcepto", () => {
+  it("quita la etiqueta de fecha de operación y recorta espacios", () => {
+    expect(limpiarConcepto("Fecha de operación: 08-06-2025        NETFLIX.COM                 ")).toBe(
+      "NETFLIX.COM",
+    );
+  });
+
+  it("colapsa espacios múltiples en uno", () => {
+    expect(limpiarConcepto("BM    POZUELO")).toBe("BM POZUELO");
+  });
+
+  it("deja igual un concepto que ya viene limpio", () => {
+    expect(limpiarConcepto("MERCADONA MADRID")).toBe("MERCADONA MADRID");
+  });
+});
+
+describe("extraerFechaDeOperacion", () => {
+  it("extrae la fecha real escondida en el concepto, en formato dd-mm-yyyy", () => {
+    expect(extraerFechaDeOperacion("Fecha de operación: 08-06-2025        NETFLIX.COM")).toBe("2025-06-08");
+  });
+
+  it("admite año en dos dígitos", () => {
+    expect(extraerFechaDeOperacion("Fecha de operación: 08-06-25 ALGO")).toBe("2025-06-08");
+  });
+
+  it("devuelve null si el concepto no la contiene", () => {
+    expect(extraerFechaDeOperacion("BM POZUELO")).toBeNull();
   });
 });
 
