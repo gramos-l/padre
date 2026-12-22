@@ -57,5 +57,9 @@ export async function crearCategoria(
   revalidatePath("/ajustes");
   revalidatePath("/");
   revalidatePath("/gastos");
+  // La proyección también depende de las categorías (cuota de hipoteca y
+  // gasto por categorías), así que hay que invalidarla o quedaría cacheada
+  // con la lista antigua.
+  revalidatePath("/proyeccion");
   return { error: null };
 }
