@@ -112,6 +112,9 @@ html {
      esquinas redondeadas de los botones; cada elemento da su propio
      feedback (:active) en su lugar. */
   -webkit-tap-highlight-color: transparent;
+  /* Quita el rebote elástico al llegar al final del scroll, que es otro de
+     los gestos que delatan que esto es una página web y no una app. */
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -504,6 +507,39 @@ a.list-row:active {
   }
 }
 
+/* ---------- Pantalla de carga ----------
+ * El título de la pantalla se pinta al momento y no se mueve; solo la zona
+ * de datos aparece, y con 200ms de retardo. Si la pantalla llega antes de
+ * ese plazo (lo normal), los bloques grises no se llegan a dibujar: se pasa
+ * del título directamente al contenido, sin destello.
+ */
+.skeleton-zona {
+  animation: skeleton-aparecer 0.35s ease-out 0.2s both;
+}
+@keyframes skeleton-aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Latido lento y de poco recorrido: marca que algo está cargando sin que la
+   luminosidad dé saltos bruscos. */
+.skeleton-bloque {
+  background: var(--fill-2);
+  animation: skeleton-latido 2.4s ease-in-out infinite;
+}
+@keyframes skeleton-latido {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
@@ -517,5 +553,8 @@ a.list-row:active {
   }
   .tab-pending {
     opacity: 0.55;
+  }
+  .skeleton-bloque {
+    animation: none;
   }
 }
