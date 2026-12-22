@@ -2,6 +2,7 @@
 *.xlsx
 *.xls
 *.csv
+supabase/migrations/local_datos_reales_*.sql
 
 # macOS
 .DS_Store
