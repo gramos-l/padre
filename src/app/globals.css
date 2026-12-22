@@ -104,6 +104,9 @@ body {
   color: var(--label);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Respeta el notch/Dynamic Island cuando se instala como app (sin la
+     barra de Safari que normalmente absorbe ese espacio). */
+  padding-top: env(safe-area-inset-top);
 }
 
 :focus-visible {

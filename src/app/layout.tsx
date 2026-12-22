@@ -4,6 +4,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Gestión presupuestaria",
   description: "Presupuesto, gastos y proyección financiera personal",
+  appleWebApp: {
+    capable: true,
+    title: "Presupuesto",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
