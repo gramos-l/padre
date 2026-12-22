@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { calcularPresupuestoCategoria } from "@/lib/finance/presupuesto";
-import { calcularEstado, ESTADO_LABEL } from "@/lib/finance/estado";
-import type { Categoria } from "@/lib/finance/types";
+import { calcularEstado } from "@/lib/finance/estado";
+import { agruparPorPadre, type Categoria } from "@/lib/finance/types";
+import { CategoryList, type FilaCategoria, type FilaConHijas } from "./CategoryList";
 
 function formatearEuros(valor: number): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(valor);
@@ -23,7 +24,7 @@ export default async function ResumenPage() {
     supabase.from("financial_params").select("fecha_nacimiento, mes_inicio_simulacion, inflacion_anual, margen_aviso").single(),
     supabase
       .from("categories")
-      .select("id, nombre, grupo, importe_base, periodicidad, edad_fin, orden")
+      .select("id, nombre, grupo, importe_base, periodicidad, edad_fin, orden, parent_id")
       .neq("grupo", "sin_clasificar")
       .order("orden"),
     supabase.from("transactions").select("categoria_id, importe").gte("fecha", inicioMes).lt("fecha", inicioMesSiguiente),
@@ -36,13 +37,26 @@ export default async function ResumenPage() {
   }
 
   const margenAviso = params?.margen_aviso ?? 0.1;
-  const filas = ((categorias as Categoria[] | null) ?? []).map((categoria) => {
-    const previsto = params
-      ? calcularPresupuestoCategoria(categoria, params, year, month)
-      : 0;
+
+  function calcularFila(categoria: Categoria): FilaCategoria {
+    const previsto = params ? calcularPresupuestoCategoria(categoria, params, year, month) : 0;
     const gastado = gastadoPorCategoria.get(categoria.id) ?? 0;
-    const estado = calcularEstado(gastado, previsto, margenAviso);
-    return { categoria, previsto, gastado, estado };
+    return { id: categoria.id, nombre: categoria.nombre, previsto, gastado, estado: calcularEstado(gastado, previsto, margenAviso) };
+  }
+
+  const arbol = agruparPorPadre((categorias as Categoria[] | null) ?? []);
+  const filas: FilaConHijas[] = arbol.map((padre) => {
+    const propia = calcularFila(padre);
+    const hijas = padre.hijas.map(calcularFila);
+    const previstoTotal = propia.previsto + hijas.reduce((acc, h) => acc + h.previsto, 0);
+    const gastadoTotal = propia.gastado + hijas.reduce((acc, h) => acc + h.gastado, 0);
+    return {
+      ...propia,
+      previsto: previstoTotal,
+      gastado: gastadoTotal,
+      estado: calcularEstado(gastadoTotal, previstoTotal, margenAviso),
+      hijas,
+    };
   });
 
   const totalPrevisto = filas.reduce((acc, f) => acc + f.previsto, 0);
@@ -65,32 +79,7 @@ export default async function ResumenPage() {
       </div>
 
       <p className="list-section-header">Categorías</p>
-      <div className="list">
-        {filas.map(({ categoria, previsto, gastado, estado }) => (
-          <div className="list-row" key={categoria.id}>
-            <div>
-              <p>{categoria.nombre}</p>
-              <p className="text-label-2 text-[0.8125rem]">
-                {formatearEuros(gastado)} de {formatearEuros(previsto)}
-              </p>
-            </div>
-            <span
-              className="text-[0.75rem] font-medium"
-              style={{
-                color:
-                  estado === "dentro" ? "var(--green)" : estado === "aviso" ? "var(--orange)" : "var(--red)",
-              }}
-            >
-              {ESTADO_LABEL[estado]}
-            </span>
-          </div>
-        ))}
-        {filas.length === 0 && (
-          <div className="list-row">
-            <p className="text-label-2">No hay categorías todavía.</p>
-          </div>
-        )}
-      </div>
+      <CategoryList filas={filas} />
     </main>
   );
 }
