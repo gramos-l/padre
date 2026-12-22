@@ -90,9 +90,14 @@ export function TabBar() {
           ref={(el) => {
             tabRefs.current[i] = el;
           }}
-          className="tab"
+          // Trae la pantalla entera por adelantado, con sus datos. Sin esto
+          // solo se adelantaba el esqueleto de carga y la primera visita a
+          // cada pestaña seguía esperando a Supabase. El coste se paga al
+          // abrir la app, no en cada toque: la tab bar vive en el layout, así
+          // que no se vuelve a lanzar en cada navegación.
+          prefetch={true}
+          className={`tab${i === indiceMostrado ? " tab--seleccionada" : ""}`}
           aria-current={i === activeIndex ? "page" : undefined}
-          style={i === indiceMostrado ? { color: "var(--label)", fontWeight: 700 } : undefined}
         >
           <TabContent index={i} label={tab.label} Icon={tab.icon} onPendingChange={onPendingChange} />
         </Link>

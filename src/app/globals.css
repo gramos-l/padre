@@ -470,7 +470,10 @@ a.list-row:active {
   cursor: pointer;
   transition: color 0.25s ease-out;
 }
-.tab[aria-current="page"] {
+/* `tab--seleccionada` es la pestaña que se acaba de tocar, aunque la pantalla
+   aún no haya llegado; `aria-current` es la real ya cargada. */
+.tab[aria-current="page"],
+.tab--seleccionada {
   color: var(--label);
   font-weight: 700;
 }
