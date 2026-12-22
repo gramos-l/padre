@@ -320,7 +320,16 @@ a.list-row:active {
   opacity: 0.6;
 }
 
-/* ---------- Tab bar inferior ---------- */
+/* ---------- Tab bar inferior (Liquid Glass) ----------
+ * La barra es la capa funcional que flota sobre el contenido, el único sitio
+ * donde el material de cristal es correcto (liquid-glass.md › The two layers).
+ * El fondo es translúcido de verdad: el contenido se desliza por debajo y es
+ * lo que el desenfoque refracta. Un fondo opaco aquí deja el cristal muerto
+ * ("blur over a flat color blurs nothing"), que era el fallo anterior.
+ * Nota: Safari no resuelve filtros SVG dentro de backdrop-filter (solo
+ * Chromium), así que el efecto se construye con primitivas que sí soporta:
+ * blur + saturate, luces de borde y reflejo especular.
+ */
 .tabbar {
   position: fixed;
   left: 50%;
@@ -333,41 +342,112 @@ a.list-row:active {
   border-radius: 28px;
   width: min(92vw, 400px);
   justify-content: space-around;
-  background: var(--bg-cell);
-  border: 0.5px solid var(--separator);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.08);
+  isolation: isolate;
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 10px 32px rgba(0, 0, 0, 0.12);
 }
-/* Pastilla de cristal líquido tras la pestaña activa (liquid-glass.md):
-   especular, translúcida, se desliza entre pestañas en vez de depender solo
-   del color del texto para marcar la selección. */
+@media (prefers-color-scheme: dark) {
+  .tabbar {
+    background: rgba(30, 30, 32, 0.6);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+      0 10px 32px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* La lente de cristal que marca la pestaña activa. Se desliza entre pestañas
+   en lugar de depender solo del color del texto, que no se distinguía. */
 .tab-indicator {
   position: absolute;
   top: 4px;
   bottom: 4px;
   left: 0;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.28));
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-radius: 24px; /* concéntrico con los 28px de la barra menos 4 de padding */
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.72) 45%,
+    rgba(255, 255, 255, 0.82) 100%
+  );
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.8),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.06),
-    0 1px 1px rgba(0, 0, 0, 0.04),
-    0 4px 12px rgba(0, 0, 0, 0.1);
-  border: 0.5px solid rgba(255, 255, 255, 0.5);
-  transition: transform 0.4s var(--ease-sheet), width 0.4s var(--ease-sheet);
+    inset 0 1px 0.5px rgba(255, 255, 255, 1),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.1),
+    0 6px 14px rgba(0, 0, 0, 0.1);
+  transition: transform 0.45s var(--ease-sheet), width 0.45s var(--ease-sheet);
   pointer-events: none;
+}
+/* Reflejo especular: la banda de luz que recorre el borde superior y da la
+   sensación de superficie curva en vez de un rectángulo plano de color. */
+.tab-indicator::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.55) 45%,
+    rgba(255, 255, 255, 0.1) 60%,
+    transparent 75%
+  );
+  opacity: 0.9;
 }
 @media (prefers-color-scheme: dark) {
   .tab-indicator {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.11) 45%,
+      rgba(255, 255, 255, 0.17) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.3);
     box-shadow:
-      inset 0 1px 1px rgba(255, 255, 255, 0.22),
-      inset 0 -1px 1px rgba(0, 0, 0, 0.3),
-      0 4px 12px rgba(0, 0, 0, 0.35);
-    border-color: rgba(255, 255, 255, 0.14);
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
+      inset 0 -1px 1px rgba(0, 0, 0, 0.35),
+      0 6px 14px rgba(0, 0, 0, 0.4);
+  }
+  .tab-indicator::after {
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.22) 45%,
+      rgba(255, 255, 255, 0.04) 60%,
+      transparent 75%
+    );
   }
 }
+
+/* Reduce Transparency / Increase Contrast: el cristal se cambia por
+   superficies opacas en vez de pelearse con el ajuste del sistema
+   (liquid-glass.md › Accessibility states). */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .tabbar {
+    background: var(--bg-cell);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--separator);
+  }
+  .tab-indicator {
+    background: var(--fill);
+    border-color: var(--separator);
+  }
+  .tab-indicator::after {
+    display: none;
+  }
+}
+
 .tab {
   position: relative;
   z-index: 1;
@@ -385,7 +465,7 @@ a.list-row:active {
   color: var(--label-2);
   font: 500 0.6875rem/1 var(--font-system);
   cursor: pointer;
-  transition: color 0.2s ease-out;
+  transition: color 0.25s ease-out;
 }
 .tab[aria-current="page"] {
   color: var(--label);
@@ -395,28 +475,33 @@ a.list-row:active {
   opacity: 0.5;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tab-indicator {
-    transition: none;
+/* Señal de espera para navegaciones lentas. Arranca invisible y con retardo:
+   si la pantalla llega rápido no se llega a ver nada, que es justo lo que
+   evita el parpadeo (patrón oficial de useLinkStatus en Next.js). */
+.tab-pending {
+  position: absolute;
+  bottom: 1px;
+  width: 14px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0;
+  animation: tab-pending-in 0.25s ease-out 0.15s forwards,
+    tab-pending-pulse 1.4s ease-in-out 0.4s infinite;
+}
+@keyframes tab-pending-in {
+  to {
+    opacity: 0.55;
   }
 }
-
-/* ---------- Transiciones de pantalla ---------- */
-@keyframes screen-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
+@keyframes tab-pending-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
   }
-}
-/* El contenido real aparece con una transición suave en vez de un chasquido
-   brusco al reemplazar el esqueleto de carga (loading.md › Best practices). */
-.screen-fade-in {
-  animation: screen-fade-in 0.3s ease-out both;
-}
-/* El esqueleto permanece invisible los primeros instantes: si la pantalla
-   carga rápido, el usuario nunca llega a ver el parpadeo del esqueleto. */
-.skeleton-fade-in {
-  animation: screen-fade-in 0.25s ease-out 0.15s both;
+  50% {
+    opacity: 0.18;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -424,5 +509,13 @@ a.list-row:active {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+  }
+  .tab-indicator,
+  .tab-pending {
+    transition: none;
+    animation: none;
+  }
+  .tab-pending {
+    opacity: 0.55;
   }
 }

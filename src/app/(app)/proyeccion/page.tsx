@@ -24,7 +24,7 @@ export default async function ProyeccionPage() {
 
   if (!params) {
     return (
-      <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full screen-fade-in">
+      <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full">
         <h1 className="text-[1.75rem] font-bold text-label mb-1">Proyección</h1>
         <p className="text-label-2">No se han podido cargar los parámetros del plan.</p>
       </main>
@@ -58,7 +58,7 @@ export default async function ProyeccionPage() {
   const mesAgotado = filas.find((f) => f.agotado) ?? null;
 
   return (
-    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full screen-fade-in">
+    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full">
       <h1 className="text-[1.75rem] font-bold text-label mb-1">Proyección</h1>
       <p className="text-label-2 text-[0.9375rem] mb-6">Dinero disponible a lo largo del tiempo</p>
 

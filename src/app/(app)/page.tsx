@@ -73,7 +73,7 @@ export default async function ResumenPage({
   const totalGastado = filas.reduce((acc, f) => acc + f.gastado, 0);
 
   return (
-    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full screen-fade-in">
+    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full">
       <h1 className="text-[1.75rem] font-bold text-label mb-1">Resumen</h1>
       <p className="text-label-2 text-[0.9375rem] mb-6">{user?.email}</p>
 

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const TABS = [
   { href: "/", label: "Resumen", icon: IconResumen },
@@ -12,22 +12,67 @@ const TABS = [
   { href: "/ajustes", label: "Ajustes", icon: IconAjustes },
 ] as const;
 
+/**
+ * Contenido de una pestaña. `useLinkStatus` solo funciona dentro de un
+ * <Link>, por eso vive aquí y avisa al padre de si su navegación está en
+ * curso, en vez de que el padre lo consulte.
+ */
+function TabContent({
+  index,
+  label,
+  Icon,
+  onPendingChange,
+}: {
+  index: number;
+  label: string;
+  Icon: () => ReactNode;
+  onPendingChange: (index: number, pending: boolean) => void;
+}) {
+  const { pending } = useLinkStatus();
+
+  useEffect(() => {
+    onPendingChange(index, pending);
+  }, [pending, index, onPendingChange]);
+
+  return (
+    <>
+      <Icon />
+      <span>{label}</span>
+      {pending && <span className="tab-pending" aria-hidden="true" />}
+    </>
+  );
+}
+
 export function TabBar() {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [indicador, setIndicador] = useState<{ left: number; width: number } | null>(null);
+  const [pendingIndex, setPendingIndex] = useState<number | null>(null);
 
   const activeIndex = TABS.findIndex((tab) => (tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href)));
 
+  // La pastilla se mueve en cuanto se toca, sin esperar al servidor: es el
+  // acuse de recibo inmediato del toque. La pantalla anterior sigue visible
+  // mientras tanto, así que no hay ningún salto de brillo.
+  const indiceMostrado = pendingIndex ?? activeIndex;
+
+  const onPendingChange = useCallback((index: number, pending: boolean) => {
+    setPendingIndex((prev) => (pending ? index : prev === index ? null : prev));
+  }, []);
+
+  useEffect(() => {
+    setPendingIndex(null);
+  }, [pathname]);
+
   useLayoutEffect(() => {
     const nav = navRef.current;
-    const el = tabRefs.current[activeIndex];
+    const el = tabRefs.current[indiceMostrado];
     if (!nav || !el) return;
     const navRect = nav.getBoundingClientRect();
     const elRect = el.getBoundingClientRect();
     setIndicador({ left: elRect.left - navRect.left, width: elRect.width });
-  }, [activeIndex]);
+  }, [indiceMostrado]);
 
   return (
     <nav className="tabbar" aria-label="Navegación principal" ref={navRef}>
@@ -38,24 +83,20 @@ export function TabBar() {
           style={{ transform: `translateX(${indicador.left}px)`, width: indicador.width }}
         />
       )}
-      {TABS.map((tab, i) => {
-        const active = i === activeIndex;
-        const Icon = tab.icon;
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            ref={(el) => {
-              tabRefs.current[i] = el;
-            }}
-            className="tab"
-            aria-current={active ? "page" : undefined}
-          >
-            <Icon />
-            <span>{tab.label}</span>
-          </Link>
-        );
-      })}
+      {TABS.map((tab, i) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          ref={(el) => {
+            tabRefs.current[i] = el;
+          }}
+          className="tab"
+          aria-current={i === activeIndex ? "page" : undefined}
+          style={i === indiceMostrado ? { color: "var(--label)", fontWeight: 700 } : undefined}
+        >
+          <TabContent index={i} label={tab.label} Icon={tab.icon} onPendingChange={onPendingChange} />
+        </Link>
+      ))}
     </nav>
   );
 }

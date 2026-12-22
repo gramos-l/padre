@@ -27,7 +27,7 @@ export default async function AjustesPage() {
   const valoresParams = (params as Record<string, string | number | null>) ?? {};
 
   return (
-    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full screen-fade-in">
+    <main className="flex-1 px-5 pt-10 pb-28 max-w-device mx-auto w-full">
       <h1 className="text-[1.75rem] font-bold text-label mb-1">Ajustes</h1>
       <p className="text-label-2 text-[0.9375rem] mb-8">{user?.email}</p>
 
