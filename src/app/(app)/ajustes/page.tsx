@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../actions";
 import { agruparPorPadre, type Categoria } from "@/lib/finance/types";
 import { AddCategorySheet } from "./AddCategorySheet";
+import { ParamsSheet } from "./ParamsSheet";
+import { SECCIONES } from "./paramFields";
 
 export default async function AjustesPage() {
   const supabase = await createClient();
@@ -10,6 +12,7 @@ export default async function AjustesPage() {
       data: { user },
     },
     { data: categorias },
+    { data: params },
   ] = await Promise.all([
     supabase.auth.getUser(),
     supabase
@@ -17,9 +20,11 @@ export default async function AjustesPage() {
       .select("id, nombre, grupo, importe_base, periodicidad, edad_fin, orden, parent_id")
       .neq("grupo", "sin_clasificar")
       .order("orden"),
+    supabase.from("financial_params").select("*").single(),
   ]);
 
   const arbol = agruparPorPadre((categorias as Categoria[] | null) ?? []);
+  const valoresParams = (params as Record<string, string | number | null>) ?? {};
 
   return (
     <main className="flex-1 px-5 pt-10 pb-28 max-w-sm mx-auto w-full">
@@ -28,11 +33,20 @@ export default async function AjustesPage() {
 
       <p className="list-section-header">Datos del plan</p>
       <div className="list mb-6">
-        <div className="list-row">
-          <p className="text-label-2">
-            Ingresos, hipoteca, ahorro e inflación — todavía no está construido.
-          </p>
-        </div>
+        {SECCIONES.map((seccion) => (
+          <ParamsSheet
+            key={seccion.titulo}
+            titulo={seccion.titulo}
+            campos={seccion.campos}
+            valores={valoresParams}
+            trigger={(abrir) => (
+              <button type="button" className="list-row" onClick={abrir}>
+                <p>{seccion.titulo}</p>
+                <span className="chevron text-label-3">›</span>
+              </button>
+            )}
+          />
+        ))}
       </div>
 
       <p className="list-section-header">Categorías</p>

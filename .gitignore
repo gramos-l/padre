@@ -6,6 +6,9 @@
 # macOS
 .DS_Store
 
+# Imagen fuente del icono (el derivado ya está en src/app/*icon*.png)
+Icono dorado de crecimiento financiero.png
+
 # Claude Code: configuración local y skills instaladas (no son código del proyecto)
 .claude/
 skills-lock.json

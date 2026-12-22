@@ -35,3 +35,53 @@ export type ParametrosPresupuesto = {
   mes_inicio_simulacion: string;
   inflacion_anual: number;
 };
+
+export type ModoGasto = "categorias" | "fijo_4500" | "fijo_5000" | "fijo_a_medida";
+
+/** financial_params completos, lo que necesita el motor de proyección a largo plazo. */
+export type ParametrosProyeccion = ParametrosPresupuesto & {
+  fecha_jubilacion: string | null;
+  simular_hasta_edad: number;
+
+  ingreso_transicion_importe: number;
+  ingreso_transicion_ultimo_mes: string | null;
+  pension_neta_mensual: number;
+  pension_revalorizacion_anual: number;
+  indemnizacion_neta: number;
+  indemnizacion_mes: string | null;
+  indemnizacion_impuestos: number;
+  plan_ahorro_bbva_importe: number;
+  plan_ahorro_bbva_impuestos: number;
+
+  hipoteca_capital_pendiente: number;
+  hipoteca_meses_restantes: number | null;
+  hipoteca_tipo_fijo: number;
+  hipoteca_tipo_fijo_hasta: string | null;
+  hipoteca_tipo_variable: number;
+  hipoteca_cancelar_en: string | null;
+  hipoteca_comision_cancelacion: number;
+
+  dinero_disponible_inicio: number;
+  rentabilidad_anual: number;
+  margen_aviso: number;
+
+  modo_gasto: ModoGasto;
+  gasto_fijo_a_medida_importe: number | null;
+  gasto_fijo_a_medida_desde: string | null;
+  gasto_fijo_a_medida_subida_anual: number;
+};
+
+export type MesProyeccion = {
+  mes: number;
+  year: number;
+  month: number;
+  edad: number | null;
+  jubilado: boolean;
+  ingresos: number;
+  gasto: number;
+  cuotaHipoteca: number;
+  capitalPendiente: number;
+  rentabilidad: number;
+  dineroDisponible: number;
+  agotado: boolean;
+};
