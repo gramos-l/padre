@@ -14,6 +14,9 @@ Icono dorado de crecimiento financiero.png
 .claude/
 skills-lock.json
 
+# Resumen de sesión para retomar trabajo (no es código del proyecto)
+ESTADO.md
+
 # dependencies
 /node_modules
 /.pnp
