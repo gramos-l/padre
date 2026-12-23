@@ -34,17 +34,31 @@ export async function GET(request: Request) {
 
   // `heartbeat` es una tabla sin datos personales creada solo para esto
   // (migración 0010), para no tener que abrir ninguna tabla real al rol
-  // anónimo.
-  const { data, error } = await supabase.from("heartbeat").select("id").limit(1);
+  // anónimo. La función deja además la marca de tiempo (migración 0011).
+  const { data: marca, error: errorRpc } = await supabase.rpc("registrar_latido");
 
-  if (error) {
-    // 500 para que el fallo se vea en los registros de Vercel en vez de
+  if (!errorRpc) {
+    return NextResponse.json({ ok: true, ultimaEjecucion: marca });
+  }
+
+  // Si la función todavía no existe, no se da el cron por fallido: lo que
+  // evita la pausa es tocar la base de datos, y eso se consigue igual con una
+  // consulta simple. Así aplicar la migración puede esperar sin que mientras
+  // tanto el cron falle cada día.
+  const { error: errorConsulta } = await supabase.from("heartbeat").select("id").limit(1);
+
+  if (errorConsulta) {
+    // 500 para que el fallo se vea en el historial de ejecuciones en vez de
     // pasar desapercibido y descubrirlo con el proyecto ya pausado.
     return NextResponse.json(
-      { ok: false, code: error.code, error: error.message, hint: error.hint },
+      { ok: false, code: errorConsulta.code, error: errorConsulta.message, hint: errorConsulta.hint },
       { status: 500 },
     );
   }
 
-  return NextResponse.json({ ok: true, filas: data?.length ?? 0, ts: new Date().toISOString() });
+  return NextResponse.json({
+    ok: true,
+    ultimaEjecucion: null,
+    aviso: `sin marca de tiempo: ${errorRpc.message}`,
+  });
 }
